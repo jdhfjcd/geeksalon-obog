@@ -188,7 +188,7 @@ async function getEventDetail(id) {
   const org = map[e.organizerId];
   return {
     id: e.id, sports: e.sports, color: e.color, dateText: dateText(e.date), dateIso: e.date, time: timeText(e),
-    place: e.place, station: e.station, urlPlace: e.urlPlace, price: e.price, item: e.item, detail: e.detail,
+    place: e.place, station: e.station, urlPlace: e.urlPlace, price: e.price, priceType: e.priceType || 'total', item: e.item, detail: e.detail,
     deadlineText: dateText(e.deadline), deadlineIso: e.deadline, deadlinePassed: locked(e), isPast: past,
     taisyo: e.taisyo, extras: [], calendarUrl: calendarUrl(e),
     organizerName: org ? org.name : '', organizerDisp: org ? org.displayName : '', organizerGrad: org ? org.gradYear : '',
@@ -197,7 +197,7 @@ async function getEventDetail(id) {
     count: joined.length, maybeCount: countOf(e.att, '未定'), declineCount: countOf(e.att, '不参加'),
     paidCount: joined.filter((k) => paid[k]).length, attendedCount: came,
     perBasis: past ? 'actual' : 'planned', perDivisor: divisor,
-    perPerson: e.price !== null && divisor > 0 ? Math.ceil(e.price / divisor) : null,
+    perPerson: e.price === null ? null : e.priceType === 'person' ? e.price : divisor > 0 ? Math.ceil(e.price / divisor) : null,
     participants: by('参加'), maybes: by('未定'), decliners: by('不参加'),
     unanswered: people(Object.keys(map).filter((k) => !e.att[k]))
   };
@@ -216,6 +216,7 @@ function readEvent(f) {
     sports: str(f.sports, 50), color: EVENT_COLORS.includes(f.color) ? f.color : EVENT_COLORS[0],
     date: str(f.date, 10), start: str(f.start, 5), end: str(f.end, 5), place: str(f.place, 100),
     station: str(f.station, 30).replace(/駅$/, ''), urlPlace: str(f.urlPlace, 500), price: str(f.price, 12),
+    priceType: f.priceType === 'person' ? 'person' : 'total',
     deadline: str(f.deadline, 10), item: str(f.item, 100), detail: str(f.detail, 2000),
     taisyo: TARGET_FYS.filter((y) => (f.taisyo || []).includes(y))
   };

@@ -71,6 +71,8 @@
   .crop-zoom { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--sub); font-size: 13px; }
   .crop-zoom input { flex: 1; accent-color: var(--accent); padding: 0; border: none; background: none; }
   .file-btn { display: inline-block; margin: 0; padding: 10px 16px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--text); }
+  .seg.price-seg { display: flex; margin-bottom: 8px; }
+  .seg.price-seg button { flex: 1; padding: 8px 6px; font-size: 13px; }
   .mode-seg button { padding: 8px 18px; font-size: 13px; }
   .member-text { display: flex; flex-direction: column; min-width: 0; }
   .member-title { font-size: 11px; color: var(--sub); font-weight: 500; }
@@ -465,7 +467,12 @@
         <div><label for="c-place">場所</label><input id="c-place" maxlength="100" placeholder="例：皇居外苑"></div>
         <div><label for="c-station">最寄り駅</label><input id="c-station" maxlength="30" placeholder="例：二重橋前"></div>
         <div><label for="c-url">場所のURL（Googleマップなど）</label><input id="c-url" type="url" placeholder="https://"></div>
-        <div><label for="c-price">料金（総額・円）</label><input id="c-price" type="number" min="0" step="1" inputmode="numeric" placeholder="例：3000"><p class="field-note">※ 全員分の合計金額を入れてください。1人あたりの金額は参加人数で割って自動で表示されます（イベント後は実際に来た人数で計算し直します）</p></div>
+        <div>
+          <label for="c-price">料金（円）</label>
+          <div class="seg price-seg" id="c-price-type"><button type="button" data-t="total" onclick="setPriceType('total')">全体の金額</button><button type="button" data-t="person" onclick="setPriceType('person')">1人あたりの金額</button></div>
+          <input id="c-price" type="number" min="0" step="1" inputmode="numeric">
+          <p class="field-note" id="c-price-note"></p>
+        </div>
         <div><label for="c-deadline">出欠の締切</label><input id="c-deadline" type="date"></div>
         <div class="full"><label for="c-item">持ち物</label><input id="c-item" maxlength="100" placeholder="例：運動靴・飲み物"></div>
         <div class="full"><label>対象のFY（どの年代向けかの目安・複数選択できます）</label><div class="chips" id="c-taisyo"></div></div>
@@ -990,7 +997,11 @@
     const locked = d.deadlinePassed;
 
     const actual = d.perBasis === 'actual';
+    const byPerson = d.priceType === 'person';
     const perPerson = d.price === null ? '未設定'
+      : byPerson
+        ? '<span class="per-person">' + yen(d.price) + '</span> <span class="muted">/ 人</span>' +
+          (d.perDivisor > 0 ? '<p class="muted">合計 ' + yen(d.price * d.perDivisor) + '（' + (actual ? '実際に来た' : '参加予定の') + d.perDivisor + '人分）</p>' : '')
       : d.perDivisor > 0
         ? '<span class="per-person">' + yen(d.perPerson) + '</span> <span class="muted">/ 人</span>' +
           '<p class="muted">' + yen(d.price) + ' ÷ ' + (actual ? '実際に来た' : '参加予定の') + d.perDivisor + '人' +
@@ -1026,7 +1037,7 @@
           '<dt>場所</dt><dd>' + esc(d.place || '未定') +
             (d.urlPlace ? '<br><a href="' + esc(d.urlPlace) + '" target="_blank" rel="noopener">施設ページを開く</a>' : '') + '</dd>' +
           (d.station ? '<dt>最寄り駅</dt><dd>' + esc(d.station) + '駅</dd>' : '') +
-          '<dt>料金（総額）</dt><dd>' + (d.price === null ? '未設定' : yen(d.price)) + '</dd>' +
+          '<dt>料金（' + (byPerson ? '1人' : '総額') + '）</dt><dd>' + (d.price === null ? '未設定' : yen(d.price)) + '</dd>' +
           '<dt>持ち物</dt><dd>' + esc(d.item || '-') + '</dd>' +
           '<dt>締切</dt><dd>' + esc(d.deadlineText || '-') + (locked ? '（締切済み）' : '') + '</dd>' +
           (d.taisyo && d.taisyo.length ? '<dt>対象</dt><dd><div class="tags">' + taisyoTags(d.taisyo) + '</div></dd>' : '') +
@@ -1170,6 +1181,7 @@
       return '<label class="swatch" title="' + esc(c) + '"><input type="radio" name="c-color" value="' + esc(c) + '"' + (c === cur ? ' checked' : '') + '>' +
         '<span style="background:' + esc(c) + '"></span></label>';
     }).join('');
+    setPriceType(ev ? ev.priceType : 'total');
     document.getElementById('c-title').textContent = ev ? 'イベントを修正' : 'イベントを登録';
     document.getElementById('c-submit').textContent = ev ? '保存する' : '登録する';
     if (ev) {
@@ -1182,6 +1194,20 @@
     }
     show('v-create');
   }
+  /** 料金の入れ方：total＝全体の金額（人数で割る）、person＝1人あたりの金額（固定） */
+  function setPriceType(t) {
+    state.priceType = t === 'person' ? 'person' : 'total';
+    const person = state.priceType === 'person';
+    document.querySelectorAll('#c-price-type button').forEach(function (b) {
+      const on = b.dataset.t === state.priceType;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    document.getElementById('c-price').placeholder = person ? '例：500' : '例：3000';
+    document.getElementById('c-price-note').textContent = person
+      ? '1人が払う金額を入れてください。参加人数が変わっても、この金額のまま表示されます。'
+      : '全員分の合計を入れてください。参加人数で割った金額が自動で表示されます（イベント後は、実際に来た人数で計算し直します）。';
+  }
   function cancelCreate() {
     if (state.editingId) openDetail(state.editingId); else backToList();
   }
@@ -1190,7 +1216,7 @@
     const v = function (id) { return document.getElementById(id).value; };
     const form = {
       sports: v('c-sports'), date: v('c-date'), start: v('c-start'), end: v('c-end'),
-      place: v('c-place'), station: v('c-station'), urlPlace: v('c-url'), price: v('c-price'), deadline: v('c-deadline'),
+      place: v('c-place'), station: v('c-station'), urlPlace: v('c-url'), price: v('c-price'), priceType: state.priceType, deadline: v('c-deadline'),
       item: v('c-item'), detail: v('c-detail'), line: v('c-line'),
       taisyo: Array.prototype.map.call(document.querySelectorAll('#c-taisyo input:checked'), function (i) { return i.value; }),
       color: (document.querySelector('#c-color input:checked') || {}).value || ''

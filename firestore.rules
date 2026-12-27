@@ -29,7 +29,7 @@ service cloud.firestore {
         return ['sports', 'color', 'date', 'start', 'end', 'place', 'station', 'urlPlace', 'price', 'deadline', 'item', 'taisyo', 'detail', 'lockAt'];
       }
       function validEvent(d) {
-        return d.keys().hasOnly(fields().concat(['organizerId', 'att', 'createdAt']))
+        return d.keys().hasOnly(fields().concat(['priceType', 'organizerId', 'att', 'createdAt']))
           && d.keys().hasAll(fields().concat(['organizerId', 'att', 'createdAt']))
           && text(d.sports, 50) && d.sports.size() > 0 && d.color is string && d.color.matches('^#[0-9A-F]{6}$')
           && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -38,6 +38,8 @@ service cloud.firestore {
           && text(d.place, 100) && text(d.station, 30) && text(d.item, 100) && text(d.detail, 2000)
           && text(d.urlPlace, 500) && (d.urlPlace == '' || d.urlPlace.matches('^https?://.*'))
           && (d.price == null || (d.price is int && d.price >= 0 && d.price <= 99999999))
+          // total＝全体の金額、person＝1人あたり（以前のイベントには項目がなく、全体の金額として扱う）
+          && d.get('priceType', 'total') in ['total', 'person']
           && d.deadline is string && d.deadline.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
           && d.taisyo is list && d.taisyo.size() <= 5 && ['FY23', 'FY24', 'FY25', 'FY26', 'FY27'].hasAll(d.taisyo)
           && d.lockAt is timestamp;
@@ -45,7 +47,7 @@ service cloud.firestore {
       // 主催者は内容だけ直せる（出欠・主催者・作成日時は変えられない）
       function organizerEdit() {
         return uid() == resource.data.organizerId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields().concat(['priceType']))
           && validEvent(request.resource.data);
       }
       // 出欠は、締切前に、自分の分だけ変えられる
