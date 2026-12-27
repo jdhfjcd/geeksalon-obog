@@ -1,8 +1,8 @@
 // アプリとして使うためのサービスワーカー。
 // 画面は毎回ネットから最新を取りに行き、圏外のときだけ前回の画面を出す。
-// データ（Apps Script への通信）は一切キャッシュしない。
-const CACHE = 'obog-v2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// データ（API への通信）は一切キャッシュしない。
+const CACHE = 'obog-v4';
+const SHELL = ['./', './index.html', './firebase-config.js', './fb.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

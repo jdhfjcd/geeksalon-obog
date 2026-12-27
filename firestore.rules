@@ -1,0 +1,96 @@
+rules_version = '2';
+// GeekSalon OBOG イベントポータルのセキュリティルール
+// 画面から直接データベースを読み書きするので、「誰が何をできるか」はすべてここで決まる
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isMember() { return signedIn() && exists(/databases/$(db)/documents/users/$(uid())); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function event(id) { return get(/databases/$(db)/documents/events/$(id)).data; }
+
+    // プロフィール：見られるのは登録済みの人、書けるのは本人だけ
+    match /users/{id} {
+      function validUser(d) {
+        return d.keys().hasOnly(['name', 'displayName', 'title', 'gradYear', 'nameMode', 'avatar', 'updatedAt'])
+          && d.keys().hasAll(['name', 'displayName', 'title', 'gradYear', 'nameMode', 'avatar', 'updatedAt'])
+          && text(d.name, 30) && d.name.size() > 0 && text(d.displayName, 30) && text(d.title, 50)
+          && d.gradYear is string && d.gradYear.matches('^[0-9]{2}卒$') && d.nameMode in ['name', 'display']
+          && text(d.avatar, 24000) && (d.avatar == '' || d.avatar.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
+          && d.updatedAt == request.time;
+      }
+      allow get: if signedIn() && (uid() == id || isMember());
+      allow list: if isMember();
+      allow create, update: if signedIn() && uid() == id && validUser(request.resource.data);
+    }
+
+    match /events/{id} {
+      function fields() {
+        return ['sports', 'color', 'date', 'start', 'end', 'place', 'station', 'urlPlace', 'price', 'deadline', 'item', 'taisyo', 'detail', 'lockAt'];
+      }
+      function validEvent(d) {
+        return d.keys().hasOnly(fields().concat(['organizerId', 'att', 'createdAt']))
+          && d.keys().hasAll(fields().concat(['organizerId', 'att', 'createdAt']))
+          && text(d.sports, 50) && d.sports.size() > 0 && d.color is string && d.color.matches('^#[0-9A-F]{6}$')
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.start is string && d.start.matches('^([0-2][0-9]:[0-5][0-9])?$')
+          && d.end is string && d.end.matches('^([0-2][0-9]:[0-5][0-9])?$')
+          && text(d.place, 100) && text(d.station, 30) && text(d.item, 100) && text(d.detail, 2000)
+          && text(d.urlPlace, 500) && (d.urlPlace == '' || d.urlPlace.matches('^https?://.*'))
+          && (d.price == null || (d.price is int && d.price >= 0 && d.price <= 99999999))
+          && d.deadline is string && d.deadline.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+          && d.taisyo is list && d.taisyo.size() <= 5 && ['FY23', 'FY24', 'FY25', 'FY26', 'FY27'].hasAll(d.taisyo)
+          && d.lockAt is timestamp;
+      }
+      // 主催者は内容だけ直せる（出欠・主催者・作成日時は変えられない）
+      function organizerEdit() {
+        return uid() == resource.data.organizerId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields())
+          && validEvent(request.resource.data);
+      }
+      // 出欠は、締切前に、自分の分だけ変えられる
+      function answer() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['att'])
+          && request.resource.data.att is map
+          && request.resource.data.att.diff(resource.data.att).affectedKeys().hasOnly([uid()])
+          && request.resource.data.att.get(uid(), '') in ['参加', '未定', '不参加']
+          && request.time < resource.data.lockAt
+          && isMember();
+      }
+      // イベントの内容と人数はログインなしでも見られる（名前・コメント・LINEリンクは含まない）
+      allow read: if true;
+      allow create: if isMember() && id.matches('^[A-Za-z0-9]{20}$') && validEvent(request.resource.data)
+        && request.resource.data.organizerId == uid() && request.resource.data.att.size() == 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && (organizerEdit() || answer());
+
+      // LINEグループの招待リンク：主催者と「参加」「未定」の人だけ
+      match /private/line {
+        allow read: if signedIn() && (event(id).organizerId == uid() || event(id).att.get(uid(), '') in ['参加', '未定']);
+        allow create, update: if signedIn()
+          && getAfter(/databases/$(db)/documents/events/$(id)).data.organizerId == uid()
+          && request.resource.data.keys().hasOnly(['url']) && text(request.resource.data.url, 300)
+          && request.resource.data.url.matches('^https://line[.]me/(R/)?ti/g2?/[A-Za-z0-9_-]+$');
+        allow delete: if signedIn() && event(id).organizerId == uid();
+      }
+      // 一言コメント { ユーザーID: コメント }：自分の分だけ書ける
+      match /members/comments {
+        function mine(before) {
+          return request.resource.data.diff(before).affectedKeys().hasOnly([uid()])
+            && text(request.resource.data.get(uid(), ''), 100)
+            && request.time < event(id).lockAt && isMember();
+        }
+        allow read: if isMember();
+        allow create: if signedIn() && mine({});
+        allow update: if signedIn() && mine(resource.data);
+      }
+      // 来場・集金のチェック { attended: { ユーザーID: true }, paid: {…} }：主催者だけ書ける
+      match /members/flags {
+        allow read: if isMember();
+        allow create, update: if signedIn() && event(id).organizerId == uid()
+          && request.resource.data.keys().hasOnly(['attended', 'paid'])
+          && request.resource.data.get('attended', {}) is map && request.resource.data.get('paid', {}) is map;
+      }
+    }
+  }
+}

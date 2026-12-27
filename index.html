@@ -14,10 +14,12 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="chili-192.png">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<script src="firebase-config.js" defer></script>
+<script src="fb.js" defer></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap');
-
   :root {
     --bg: #f7f7f8; --card: #ffffff; --text: #2e2e2e; --sub: #7b7b84; --line: #ebebef; --soft: #f4f4f6;
     --accent: #ff6253; --accent-hover: #ff7666; --accent-weak: rgba(255,98,83,.12);
@@ -33,8 +35,8 @@
     font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; font-feature-settings: "palt"; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Ccircle cx='1300' cy='160' r='105' fill='none' stroke='%23FF6253' stroke-width='34' opacity='.09'/%3E%3Cpolygon points='70,150 185,95 170,225' fill='%232EC4B6' opacity='.12'/%3E%3Ccircle cx='120' cy='730' r='70' fill='%23F5B700' opacity='.12'/%3E%3Cg stroke='%2352B788' stroke-width='14' stroke-linecap='round' opacity='.10'%3E%3Cpath d='M1230 820l80-150M1270 840l80-150M1310 860l80-150'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
-  .card, .event-item, .kpi, .chat-item, .thread-box, .cal-cell:not(.blank) { box-shadow: var(--shadow); }
-  .event-item, .chat-item { border-color: transparent; }
+  .card, .event-item, .kpi, .cal-cell:not(.blank) { box-shadow: var(--shadow); }
+  .event-item { border-color: transparent; }
   .card { border-color: transparent; }
   input, select, textarea { background: #fff; }
   h2 { letter-spacing: .01em; }
@@ -218,18 +220,6 @@
   .inapp-note p { font-size: 13px; margin: 8px 0; }
   .inapp-note input { margin-top: 6px; font-size: 13px; }
   .inapp-note .btn-main { margin-top: 10px; }
-  .avatar.group { border-radius: 14px; }
-  .chat-kind { font-size: 10px; font-weight: 800; color: var(--accent); background: var(--accent-weak); padding: 2px 6px; border-radius: 6px; margin-right: 6px; vertical-align: 1px; }
-  .chat-item.has-unread .chat-name { font-weight: 800; }
-  .chat-item.has-unread .chat-prev { color: var(--text); }
-  .msg-from { font-size: 11px; font-weight: 700; color: var(--sub); margin: 4px 0 3px 4px; }
-  .org-tag { font-size: 10px; font-weight: 800; color: #fff; background: var(--accent); padding: 1px 6px; border-radius: 6px; }
-  .btn-badge { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; padding: 0 7px; margin-left: 8px; border-radius: 999px; background: #fff; color: var(--accent); font-size: 12px; font-weight: 800; }
-  .group-card .btn-main { margin-top: 10px; }
-  .thread-head { align-items: flex-start; }
-  .thread-head .btn-back { white-space: nowrap; flex: none; padding-top: 2px; }
-  #thread-peer { line-height: 1.5; }
-  .field-note { font-size: 12px; color: var(--sub); margin: 6px 2px 0; line-height: 1.6; }
   footer { max-width: 1100px; margin: 0 auto; padding: 8px 16px 112px; display: flex; gap: 16px; justify-content: center;
     font-size: 12px; color: var(--sub); }
   footer a { color: var(--sub); }
@@ -295,62 +285,26 @@
   .cal-list h3 { margin-bottom: 10px; }
   .nav-btn { white-space: nowrap; }
 
-  /* チャット */
-  .nav-btn { position: relative; }
-  .nav-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-    background: #fff; color: var(--accent); font-size: 10px; font-weight: 800; line-height: 18px; text-align: center; }
-  .nav-badge[hidden] { display: none; }
-  #v-chats, #v-thread { max-width: 720px; margin: 0 auto; }
-  .chat-item { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--card);
-    border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; color: inherit; }
-  .chat-item:hover { border-color: rgba(255,98,83,.5); }
-  .avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-weak); color: var(--accent);
-    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; }
-  .chat-main { flex: 1; min-width: 0; }
-  .chat-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-  .chat-name { font-weight: 700; }
-  .chat-time { font-size: 11px; color: var(--sub); white-space: nowrap; }
-  .chat-bottom { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 2px; }
-  .chat-prev { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .unread { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff;
-    font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; }
-  .thread-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-  .thread-head .btn-back { margin: 0; }
-  .thread-peer { font-weight: 800; font-size: 17px; }
-  .thread-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column;
-    height: calc(100vh - 180px); height: calc(100dvh - 180px); min-height: 360px; overflow: hidden; }
-  .thread-msgs { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .msg { display: flex; flex-direction: column; max-width: 78%; }
-  .msg.me { align-self: flex-end; align-items: flex-end; }
-  .msg.them { align-self: flex-start; align-items: flex-start; }
-  .bubble { padding: 9px 14px; border-radius: 18px; white-space: pre-wrap; word-break: break-word; line-height: 1.55; font-size: 14px; }
-  .msg.me .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 6px; }
-  .msg.them .bubble { background: var(--soft); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
-  .msg.me .bubble a { color: #fff; }
-  .msg.broadcast .bubble { background: var(--accent-weak); border: 1px solid rgba(255,98,83,.45); color: var(--text); }
-  .msg.broadcast.me .bubble a { color: var(--accent); }
-  .msg-tag { font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
-  .msg-tag a { color: inherit; }
-  .msg-time { font-size: 10px; color: var(--sub); margin-top: 2px; }
-  .msg-date { align-self: center; font-size: 11px; color: var(--sub); background: var(--soft); padding: 2px 12px; border-radius: 999px; margin: 6px 0; }
-  .thread-empty { margin: auto; text-align: center; }
-  .thread-ctx { padding: 8px 14px; font-size: 12px; font-weight: 600; color: var(--accent); border-top: 1px solid var(--line); background: var(--accent-weak); }
-  .thread-ctx[hidden] { display: none; }
-  .thread-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); align-items: flex-end; }
-  .thread-form textarea { flex: 1; resize: none; max-height: 140px; padding: 10px 14px; border-radius: 20px; line-height: 1.5; }
-  .thread-form button { background: var(--accent); color: #fff; font-weight: 700; padding: 11px 18px; }
-  .bc-row { display: flex; gap: 8px; margin-top: 8px; }
-  .bc-row select { flex: 1; font-size: 14px; padding: 10px 12px; }
-  .bc-row button { background: var(--accent); color: #fff; font-weight: 700; border-radius: 12px; white-space: nowrap; }
   @media (max-width: 599px) {
     .cal-grid { gap: 2px; }
     .cal-cell { min-height: 64px; padding: 3px 2px; border-radius: 8px; }
     .cal-ev { font-size: 10px; padding: 2px 3px; border-radius: 4px; }
     .cal-ev .t { display: none; }
-    .thread-box { height: calc(100vh - 150px); height: calc(100dvh - 150px); }
   }
 
-  /* 右下の丸ボタン（チャット・イベント登録） */
+  .field-note { font-size: 12px; color: var(--sub); margin: 6px 2px 0; line-height: 1.6; }
+
+  /* LINEグループ */
+  .line-box { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: rgba(6,199,85,.1); }
+  .line-box p { margin: 0; font-size: 13px; }
+  .line-box b { display: block; margin-bottom: 4px; }
+  a.line-btn { display: block; margin-top: 12px; padding: 14px; border-radius: 999px; background: #06c755; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
+  a.line-btn:hover { filter: brightness(1.06); }
+
+  /* ログインボタン */
+  .google-btn { display: inline-flex; align-items: center; gap: 12px; padding: 12px 24px; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 600; }
+
+  /* 右下の丸ボタン（イベント登録） */
   .fab-stack { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom));
     display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 30; }
   .fab { position: relative; width: 52px; height: 52px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
@@ -359,8 +313,7 @@
   .fab.main { width: 60px; height: 60px; background: var(--accent); color: #fff; border: none; box-shadow: 0 10px 28px rgba(255,98,83,.45); }
   .fab.main:hover { background: var(--accent-hover); }
   .fab[hidden] { display: none; }
-  .fab .nav-badge { top: -4px; right: -4px; background: var(--accent); color: #fff; box-shadow: 0 0 0 2px var(--bg); }
-  body[data-view="v-thread"] .fab-stack, body[data-view="v-create"] .fab-stack, body[data-view="v-login"] .fab-stack,
+  body[data-view="v-create"] .fab-stack, body[data-view="v-login"] .fab-stack,
   body[data-view="v-register"] .fab-stack, body[data-view="v-loading"] .fab-stack { display: none; }
   @media (min-width: 900px) {
     .fab-stack { right: max(32px, calc((100% - 1100px) / 2 - 40px)); bottom: 32px; }
@@ -516,28 +469,9 @@
         <div><label for="c-deadline">出欠の締切</label><input id="c-deadline" type="date"></div>
         <div class="full"><label for="c-item">持ち物</label><input id="c-item" maxlength="100" placeholder="例：運動靴・飲み物"></div>
         <div class="full"><label>対象のFY（どの年代向けかの目安・複数選択できます）</label><div class="chips" id="c-taisyo"></div></div>
+        <div class="full"><label for="c-line">LINEグループの招待リンク（任意）</label><input id="c-line" maxlength="1000" placeholder="https://line.me/…"><p class="field-note">LINEでイベント用のグループを作り、「招待」→「リンク」でコピーして貼り付けてください。「参加」「未定」の人だけに参加ボタンが表示されます。あとから追加もできます。</p></div>
         <div class="full"><label for="c-detail">内容</label><textarea id="c-detail" rows="6" maxlength="2000" placeholder="イベントの内容、集合場所、主催の部活など"></textarea></div>
         <div class="full"><button class="btn-main" type="submit" id="c-submit">登録する</button></div>
-      </form>
-    </div>
-  </section>
-
-  <!-- チャット一覧 -->
-  <section class="view" id="v-chats" hidden>
-    <button class="btn-back" onclick="backToList()">‹ 一覧に戻る</button>
-    <h2>チャット</h2>
-    <div id="chat-list"></div>
-  </section>
-
-  <!-- トーク -->
-  <section class="view" id="v-thread" hidden>
-    <div class="thread-head"><button class="btn-back" onclick="openChats()">‹ チャット</button><div id="thread-peer"></div></div>
-    <div class="thread-box">
-      <div id="thread-msgs" class="thread-msgs"></div>
-      <div id="thread-ctx" class="thread-ctx" hidden></div>
-      <form id="thread-form" class="thread-form">
-        <textarea id="thread-input" rows="1" maxlength="1000" placeholder="メッセージを入力"></textarea>
-        <button type="submit" id="thread-send">送信</button>
       </form>
     </div>
   </section>
@@ -549,7 +483,8 @@
       <h2>ログイン</h2>
       <p class="muted" id="login-msg">Googleアカウントでログインすると、出欠の登録や参加者の確認ができます。</p>
       <div id="gsi-btn" class="gsi-box"></div>
-      <p class="muted small">ログインで受け取るのは、名前の確認に使うメールアドレスだけです。</p>
+      <template id="google-btn-tpl"><button type="button" class="google-btn" onclick="googleLogin(this)"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>Googleでログイン</button></template>
+      <p class="muted small">ログインすると、Googleアカウントのメールアドレス・名前・プロフィール画像の情報を受け取ります。他の利用者に見えるのは、次の画面で自分が登録した内容だけです。</p>
     </div>
   </section>
 </main>
@@ -561,7 +496,6 @@
 
 <!-- 右下の丸ボタン -->
 <div class="fab-stack">
-  <button class="fab" id="nav-chat" hidden onclick="openChats()" aria-label="チャット" title="チャット"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/></svg><span class="nav-badge" id="chat-badge" hidden></span></button>
   <button class="fab main" id="nav-create" hidden onclick="openCreate()" aria-label="イベントを登録" title="イベントを登録"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
@@ -582,9 +516,8 @@
 
 <script>
   /* ---------- 設定 ---------- */
-  const API_URL = 'https://script.google.com/macros/s/AKfycbwB6uKlH3kMYyf6jk1VbnMoKreCXU1CvbWFCqWnWbwrHLL1YitstGOr-_5POvKN8SGQpg/exec';
-  const CLIENT_ID = '730249034478-07u0ubf52kpacacg8d3se3efctrtma9r.apps.googleusercontent.com';
-  const SESSION_KEY = 'gs_obog_session';
+  const SESSION_KEY = 'gs_obog_login_v3';
+  const CACHE_KEY = 'gs_obog_initial_v3';
 
   // LINE・Instagram などのアプリ内ブラウザでは Google ログインが禁止されている。
   // LINE は openExternalBrowser=1 を付けると Safari / Chrome で開き直してくれる。
@@ -597,36 +530,29 @@
   })();
   const QS = new URLSearchParams(location.search);
   const INITIAL_EVENT = /^[A-Za-z0-9_-]{1,64}$/.test(QS.get('event') || '') ? QS.get('event') : '';
-  const INITIAL_CHAT = /^[A-Za-z0-9-]{8,64}$/.test(QS.get('chat') || '') ? QS.get('chat') : '';
   const APP_URL = location.origin + location.pathname;
-  const state = { user: null, viewMode: 'name', eventColors: ['#FF6253'], editingId: '', unread: 0, listMode: savedListMode(), calMonth: null, thread: null, sending: false, gradYears: [], targetFys: ['FY23', 'FY24', 'FY25', 'FY26', 'FY27'], events: [], detail: null, initialOpened: false };
+  const state = { user: null, viewMode: 'name', eventColors: ['#FF6253'], editingId: '', listMode: savedListMode(), calMonth: null, gradYears: [], targetFys: ['FY23', 'FY24', 'FY25', 'FY26', 'FY27'], events: [], detail: null, initialOpened: false };
 
   /* ---------- 共通 ---------- */
+  /** ログイン中かどうかの目印（本当のログイン状態は Firebase が管理している） */
   function getSession() { try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; } }
-  function setSession(s) {
-    try { if (s) localStorage.setItem(SESSION_KEY, s); else localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  function setSession(on) {
+    try { if (on) localStorage.setItem(SESSION_KEY, '1'); else localStorage.removeItem(SESSION_KEY); } catch (e) {}
   }
-  function api(body) {
-    return fetch(API_URL, { method: 'POST', body: JSON.stringify(body) })
-      .then(function (r) {
-        if (!r.ok) throw new Error('通信に失敗しました（' + r.status + '）。時間をおいてもう一度お試しください');
-        return r.json();
-      })
-      .then(function (res) {
-        if (res.ok) return res.data;
-        const err = new Error(res.error || 'エラーが発生しました');
-        err.code = res.code || '';
-        throw err;
-      });
-  }
-  /** サーバーの関数を呼ぶ。ログインが必要ならログイン画面を出す */
-  function call(fn) {
-    const args = Array.prototype.slice.call(arguments, 1);
-    const session = getSession();
-    return api({ action: fn, args: args, session: session || undefined }).catch(function (e) {
-      if (e.code === 'AUTH' || e.code === 'LOGIN') {
-        if (e.code === 'AUTH') setSession('');
-        openLogin(e.code === 'AUTH' ? e.message : '');
+  const apiReady = new Promise(function (ok, ng) {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.OBOG) ok(); else ng(new Error('読み込みに失敗しました。ページを開き直してください'));
+    });
+  });
+  apiReady.catch(function () {});
+  /** データを読み書きする。ログインが必要ならログイン画面を出す */
+  function call() {
+    const args = arguments;
+    return apiReady.then(function () { return window.OBOG.call.apply(null, args); }).catch(function (e) {
+      if (e.code === 'LOGIN') {
+        setSession(false);
+        saveCache(null);
+        openLogin('');
         return new Promise(function () {});
       }
       throw e;
@@ -634,14 +560,13 @@
   }
 
   /* ---------- ログイン ---------- */
-  let gsiReady = false;
   function openLogin(msg) {
     state.returnEvent = (state.detail && !document.getElementById('v-detail').hidden) ? state.detail.id : '';
     document.getElementById('login-msg').textContent = msg ||
       'Googleアカウントでログインすると、出欠の登録や参加者の確認ができます。';
     show('v-login');
     if (IN_APP) { renderInAppNotice(); return; }
-    renderGsiButton();
+    renderLoginButton();
   }
   /** アプリ内ブラウザで開かれたときの案内 */
   function renderInAppNotice() {
@@ -660,38 +585,37 @@
       navigator.clipboard.writeText(url).then(function () { toast('URLをコピーしました'); }).catch(function () {});
     }
   }
-  function renderGsiButton() {
-    if (!(window.google && google.accounts && google.accounts.id)) {
-      setTimeout(renderGsiButton, 200);
-      return;
-    }
-    if (!gsiReady) {
-      google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential, ux_mode: 'popup', auto_select: false });
-      gsiReady = true;
-    }
+  function renderLoginButton() {
     const box = document.getElementById('gsi-btn');
     box.innerHTML = '';
-    google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ja' });
+    box.appendChild(document.getElementById('google-btn-tpl').content.cloneNode(true));
   }
-  function onCredential(resp) {
-    show('v-loading');
-    api({ action: 'login', credential: resp.credential }).then(function (d) {
-      setSession(d.session);
-      toast('ログインしました');
-      const back = state.returnEvent;
-      state.returnEvent = '';
-      applyInitial(d.initial);
-      if (back && d.initial.user) openDetail(back);
-    }).catch(showError);
+  // ポップアップが止められないよう、押した直後に（待たずに）ログイン画面を開く
+  function googleLogin(btn) {
+    if (!window.OBOG) { alert('まだ準備中です。数秒待ってからもう一度押してください'); return; }
+    btn.disabled = true;
+    window.OBOG.login().then(function (data) {
+      if (!data) return;
+      afterLogin(data);
+    }).catch(function (e) { alert(errText(e)); }).finally(function () { btn.disabled = false; });
+  }
+  function afterLogin(data) {
+    toast('ログインしました');
+    const back = state.returnEvent;
+    state.returnEvent = '';
+    applyInitial(data);
+    if (back && data.user) openDetail(back);
   }
   function logout() {
-    const s = getSession();
-    setSession('');
-    if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
-    if (s) api({ action: 'logout', args: [], session: s }).catch(function () {});
-    toast('ログアウトしました');
+    setSession(false);
+    saveCache(null);
+    refreshSeq++;
     state.detail = null;
-    boot();
+    show('v-loading');
+    apiReady.then(function () { return window.OBOG.logout(); }).then(function () {
+      toast('ログアウトしました');
+      boot();
+    }).catch(showError);
   }
   function show(id) {
     document.body.dataset.view = id;
@@ -740,8 +664,42 @@
 
   /* ---------- 起動 ---------- */
   function boot() {
+    const cached = INITIAL_EVENT ? null : loadCache();
+    if (cached) { applyInitial(cached, true); refreshList(); return; }
     show('v-loading');
     call('getInitialData').then(applyInitial).catch(showError);
+  }
+  /** 前回の一覧を端末に残しておき、次に開いたときすぐ表示する（裏で最新に更新する） */
+  function loadCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      if (!c || c.loggedIn !== !!getSession() || (c.loggedIn && !c.user)) return null;
+      const today = ymdOf(new Date());
+      c.events = c.events.filter(function (e) { return e.dateYmd >= today; });
+      return c;
+    } catch (e) { return null; }
+  }
+  function saveCache(data) {
+    try { if (data) localStorage.setItem(CACHE_KEY, JSON.stringify(data)); else localStorage.removeItem(CACHE_KEY); } catch (e) {}
+  }
+  /** 一覧を最新にする。待っている間に別の画面へ移っていたら、画面は切り替えない */
+  let refreshSeq = 0;
+  function refreshList() {
+    const seq = ++refreshSeq;
+    call('getInitialData').then(function (data) {
+      if (seq !== refreshSeq) return;
+      if (document.body.dataset.view === 'v-list') {
+        const y = window.scrollY;
+        applyInitial(data);
+        window.scrollTo(0, y);
+      } else {
+        state.events = data.events;
+        setHeader(data);
+        saveCache(data);
+      }
+    }).catch(function (e) {
+      if (seq === refreshSeq && document.body.dataset.view === 'v-list') toast('最新の情報を取得できませんでした');
+    });
   }
   function setHeader(data) {
     state.user = data.user;
@@ -753,20 +711,20 @@
     document.getElementById('nav-login').hidden = !!data.loggedIn;
     document.getElementById('nav-logout').hidden = !data.loggedIn;
     if (!data.user) {
-      ['nav-create', 'nav-chat'].forEach(function (id) { document.getElementById(id).hidden = true; });
+      document.getElementById('nav-create').hidden = true;
       document.getElementById('me').hidden = true;
       return;
     }
     document.getElementById('nav-create').hidden = false;
-    document.getElementById('nav-chat').hidden = false;
-    setUnread(data.unread);
     const me = document.getElementById('me');
     me.hidden = false;
     const myName = nm(data.user.realName || data.user.name, data.user.displayName);
     me.innerHTML = avatarHtml(myName, data.user.avatar, 'sm') +
       '<span class="me-name">' + esc(myName) + '<small>' + esc(data.user.gradYear) + '</small></span>';
   }
-  function applyInitial(data) {
+  function applyInitial(data, fromCache) {
+    if (!fromCache) { setSession(data.loggedIn); saveCache(data); }
+    state.loaded = true;
     state.user = data.user;
     state.gradYears = data.gradYears;
     state.events = data.events;
@@ -774,12 +732,6 @@
     if (data.loggedIn && !data.user) {
       renderRegister(data.email);
       show('v-register');
-      return;
-    }
-    if (INITIAL_CHAT && !state.chatOpened) {
-      if (!data.loggedIn) { openLogin('チャットを見るにはログインしてください。'); return; }
-      state.chatOpened = true;
-      openThread(INITIAL_CHAT);
       return;
     }
     if (INITIAL_EVENT && !state.initialOpened) {
@@ -834,8 +786,8 @@
     state.prof.nameMode = m;
     document.querySelectorAll('#reg-mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
     document.getElementById('name-preview').textContent = m === 'display'
-      ? 'あなたが見るとき、参加者やチャットの名前を表示名で表示します（表示名がない人は氏名）。'
-      : 'あなたが見るとき、参加者やチャットの名前を氏名で表示します。';
+      ? 'あなたが見るとき、参加者の名前を表示名で表示します（表示名がない人は氏名）。'
+      : 'あなたが見るとき、参加者の名前を氏名で表示します。';
   }
   /** 見る人の設定に合わせて、氏名か表示名を返す */
   function nm(name, disp) {
@@ -891,7 +843,7 @@
   }
   function applyCrop() {
     const sc = crop.base * crop.zoom;
-    const size = 200;
+    const size = 128;
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const x = c.getContext('2d');
@@ -899,8 +851,7 @@
     x.fillRect(0, 0, size, size);
     x.drawImage(document.getElementById('crop-img'), -crop.x / sc, -crop.y / sc, crop.S / sc, crop.S / sc, 0, 0, size, size);
     let url = c.toDataURL('image/jpeg', 0.85);
-    if (url.length > 44000) url = c.toDataURL('image/jpeg', 0.6);
-    if (url.length > 44000) url = c.toDataURL('image/jpeg', 0.4);
+    if (url.length > 24000) url = c.toDataURL('image/jpeg', 0.5);
     setProfAvatar(url);
     closeCrop();
   }
@@ -995,6 +946,7 @@
         '</button>';
   }
   function backToList() {
+    if (state.loaded) { renderList(); show('v-list'); refreshList(); return; }
     show('v-loading');
     call('getInitialData').then(applyInitial).catch(showError);
   }
@@ -1087,7 +1039,6 @@
           (d.calendarUrl ? '<a class="btn-outline" href="' + esc(d.calendarUrl) + '" target="_blank" rel="noopener">📅 カレンダーに追加</a>' : '') +
           '<button class="btn-outline" onclick="shareEvent()">🔗 このイベントのURL</button>' +
           (d.canEdit ? '<button class="btn-outline" onclick="openCreate(state.detail)">✏️ 内容を修正</button>' : '') +
-          (d.canContact ? '<button class="btn-outline" onclick="openThread(\'' + esc(d.organizerId) + '\', \'' + esc(d.id) + '\')">✉️ 主催者に連絡</button>' : '') +
         '</div>' +
         '<div class="share-box" id="share-box"></div>' +
       '</div>' +
@@ -1107,20 +1058,12 @@
         '<div class="rsvp">' +
           rsvpBtn('参加', 'on-join') + rsvpBtn('未定', 'on-maybe') + rsvpBtn('不参加', 'on-decline') +
         '</div>' +
+        lineBox(d) +
         (locked ? '<p class="muted">締切を過ぎたため変更できません</p>' : '') +
         (d.myStatus === '参加' && d.myPaid ? '<p class="muted">✓ 集金済みです</p>' : '')) +
       '</div>' +
       routeCard +
       '</div><div class="col-side">' +
-
-      (d.canGroup ?
-      '<div class="card group-card">' +
-        '<h3>グループトーク</h3>' +
-        '<p class="muted">主催者と「参加」「未定」の人のトークです。集合場所の連絡や質問にどうぞ。</p>' +
-        '<button class="btn-main" onclick="openGroup(\'' + esc(d.id) + '\')">💬 トークを開く' +
-          (d.groupUnread ? '<span class="btn-badge">' + d.groupUnread + '</span>' : '') + '</button>' +
-      '</div>'
-      : (d.loggedIn && !d.isPast ? '<div class="card"><h3>グループトーク</h3><p class="muted">「参加」か「未定」にすると、このイベントのグループトークに入れます。</p></div>' : '')) +
 
       '<div class="card">' +
         '<h3>1人あたりの金額</h3>' + perPerson +
@@ -1148,6 +1091,19 @@
     const form = document.getElementById('route-form');
     if (form) form.addEventListener('submit', searchRoute);
   }
+
+  /** LINEグループへの案内。リンクは主催者と「参加」「未定」の人にしか届かない */
+  function lineBox(d) {
+    if (!d.canLine) return d.isPast || locked(d) ? '' : '<p class="muted">「参加」か「未定」にすると、イベントのLINEグループに入れます。</p>';
+    if (d.lineUrl) {
+      return '<div class="line-box"><b>LINEグループ</b><p>集合場所の連絡や質問はLINEグループで行います。</p>' +
+        '<a class="line-btn" href="' + esc(d.lineUrl) + '" target="_blank" rel="noopener">LINEグループに入る</a></div>';
+    }
+    return '<div class="line-box"><b>LINEグループ</b><p>' + (d.canManage
+      ? 'まだ設定されていません。LINEでグループを作り、「内容を修正」から招待リンクを貼り付けてください。'
+      : '主催者がまだ準備中です。できあがると、ここに参加ボタンが表示されます。') + '</p></div>';
+  }
+  function locked(d) { return d.deadlinePassed; }
 
   function setRsvpDisabled(v) {
     document.querySelectorAll('.rsvp button, .comment-row button').forEach(function (b) { b.disabled = v; });
@@ -1222,7 +1178,7 @@
       set('c-sports', ev.sports); set('c-date', ev.dateIso);
       set('c-start', hm ? pad2(hm[1]) + ':' + hm[2] : ''); set('c-end', hm && hm[3] ? pad2(hm[3]) + ':' + hm[4] : '');
       set('c-place', ev.place); set('c-station', ev.station); set('c-url', ev.urlPlace); set('c-price', ev.price);
-      set('c-deadline', ev.deadlineIso); set('c-item', ev.item); set('c-detail', ev.detail);
+      set('c-deadline', ev.deadlineIso); set('c-item', ev.item); set('c-detail', ev.detail); set('c-line', ev.lineUrl);
     }
     show('v-create');
   }
@@ -1235,7 +1191,7 @@
     const form = {
       sports: v('c-sports'), date: v('c-date'), start: v('c-start'), end: v('c-end'),
       place: v('c-place'), station: v('c-station'), urlPlace: v('c-url'), price: v('c-price'), deadline: v('c-deadline'),
-      item: v('c-item'), detail: v('c-detail'),
+      item: v('c-item'), detail: v('c-detail'), line: v('c-line'),
       taisyo: Array.prototype.map.call(document.querySelectorAll('#c-taisyo input:checked'), function (i) { return i.value; }),
       color: (document.querySelector('#c-color input:checked') || {}).value || ''
     };
@@ -1333,165 +1289,6 @@
     state.calMonth = new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, 1);
     renderCal();
   }
-
-  /* ---------- チャット ---------- */
-  let pollTimer = null;
-  function setUnread(n) {
-    state.unread = n || 0;
-    const b = document.getElementById('chat-badge');
-    b.hidden = !state.unread;
-    b.textContent = state.unread > 99 ? '99+' : String(state.unread);
-  }
-  function fmtTime(ms) {
-    const d = new Date(ms), now = new Date();
-    if (ymdOf(d) === ymdOf(now)) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '/' + d.getDate();
-    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
-  }
-  function fmtDay(ms) {
-    const d = new Date(ms);
-    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'.charAt(d.getDay()) + ')';
-  }
-  function openChats() {
-    stopPoll();
-    show('v-loading');
-    call('listThreads').then(function (list) {
-      renderChats(list);
-      setUnread(list.reduce(function (s, t) { return s + t.unread; }, 0));
-      show('v-chats');
-    }).catch(showError);
-  }
-  function renderChats(list) {
-    const box = document.getElementById('chat-list');
-    if (!list.length) {
-      box.innerHTML = '<div class="card center">まだトークはありません。<br>イベントに「参加」か「未定」で答えると、そのイベントのグループトークに入れます。</div>';
-      return;
-    }
-    box.innerHTML = list.map(function (t) {
-      const group = t.type === 'group';
-      const tname = group ? t.name : nm(t.name, t.disp);
-      const from = t.lastFrom === 'あなた' ? 'あなた' : nm(t.lastFrom, t.lastFromDisp);
-      const prev = (from ? from + '：' : '') + t.lastBody.replace(/\s+/g, ' ');
-      const avatar = group
-        ? '<span class="avatar group" style="background:' + esc(t.color || '#FF6253') + ';color:' + textOn(t.color) + '">' + esc(t.name.charAt(0)) + '</span>'
-        : (t.avatar ? '<img class="avatar" src="' + esc(t.avatar) + '" alt="">' : '<span class="avatar">' + esc(tname.charAt(0)) + '</span>');
-      return '<button class="chat-item' + (t.unread ? ' has-unread' : '') + '" onclick="' + (group ? 'openGroup' : 'openThread') + '(\'' + esc(t.id) + '\')">' +
-        avatar +
-        '<span class="chat-main">' +
-          '<span class="chat-top"><span class="chat-name">' + (group ? '<span class="chat-kind">グループ</span>' : '') + esc(tname) +
-            ' <span class="muted">' + esc(t.sub) + '</span></span>' +
-            '<span class="chat-time">' + (t.lastAt ? fmtTime(t.lastAt) : '') + '</span></span>' +
-          '<span class="chat-bottom"><span class="chat-prev">' + esc(prev) + '</span>' +
-            (t.unread ? '<span class="unread">' + t.unread + '</span>' : '') + '</span>' +
-        '</span>' +
-      '</button>';
-    }).join('');
-  }
-  function openThread(peerId, eventId) {
-    stopPoll();
-    const ctx = eventId && state.detail && state.detail.id === eventId ? state.detail.sports + '（' + state.detail.dateText + '）' : '';
-    state.thread = { type: 'dm', id: peerId, eventId: ctx ? eventId : '', ctx: ctx, count: -1 };
-    loadThread();
-  }
-  function openGroup(eventId) {
-    stopPoll();
-    state.thread = { type: 'group', id: String(eventId), eventId: '', ctx: '', count: -1 };
-    loadThread();
-  }
-  function loadThread() {
-    show('v-loading');
-    call(state.thread.type === 'group' ? 'getGroup' : 'getThread', state.thread.id).then(function (t) {
-      document.getElementById('thread-input').value = '';
-      show('v-thread');
-      renderThread(t, true);
-      startPoll();
-    }).catch(showError);
-  }
-  function renderThread(t, force) {
-    setUnread(t.unreadTotal);
-    const group = t.type === 'group';
-    document.getElementById('thread-peer').innerHTML = group
-      ? '<span class="thread-peer"><span class="ev-dot" style="--ev:' + esc(t.event.color || '#FF6253') + '"></span>' + esc(t.event.sports) + '</span>' +
-        ' <span class="muted">' + esc(t.event.dateText) + '・' + t.memberCount + '人</span>' +
-        ' <a href="#" class="small" onclick="openDetail(\'' + esc(t.event.id) + '\');return false">イベントを見る</a>'
-      : avatarHtml(nm(t.peer.name, t.peer.disp), t.peer.avatar, 'sm') + ' <span class="thread-peer">' + esc(nm(t.peer.name, t.peer.disp)) + '</span> <span class="muted">' + esc(t.peer.gradYear) + '</span>' +
-        (t.peer.title ? '<div class="member-title">' + esc(t.peer.title) + '</div>' : '');
-    const ctx = document.getElementById('thread-ctx');
-    ctx.hidden = !state.thread.eventId;
-    ctx.textContent = state.thread.eventId ? '📅 「' + state.thread.ctx + '」について連絡します' : '';
-    document.getElementById('thread-input').placeholder = group ? 'グループにメッセージ' : 'メッセージを入力';
-    if (!force && t.messages.length === state.thread.count) return;
-    state.thread.count = t.messages.length;
-    const box = document.getElementById('thread-msgs');
-    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
-    let lastDay = '';
-    let lastFrom = '';
-    box.innerHTML = !t.messages.length
-      ? '<p class="muted thread-empty">' + (group ? '主催者と参加者のグループです。集合場所の連絡や質問に使ってください。' : 'メッセージを送ってトークを始めましょう') + '</p>'
-      : t.messages.map(function (m) {
-        const day = fmtDay(m.at);
-        const sep = day !== lastDay ? '<div class="msg-date">' + day + '</div>' : '';
-        if (sep) lastFrom = '';
-        lastDay = day;
-        const ev = m.eventTitle
-          ? '<a href="#" onclick="openDetail(\'' + esc(m.eventId) + '\');return false">' + esc(m.eventTitle) + '</a>' : '';
-        let tag = '';
-        if (m.kind === 'broadcast') tag = '<div class="msg-tag">📢 お知らせ' + (ev ? '・' + ev : '') + '</div>';
-        else if (ev) tag = '<div class="msg-tag">📅 ' + ev + '</div>';
-        const who = (group && !m.mine && m.fromName + m.fromSub !== lastFrom)
-          ? '<div class="msg-from">' + avatarHtml(nm(m.fromName, m.fromDisp), (t.avatars || {})[m.fromId], 'xs') + ' ' + esc(nm(m.fromName, m.fromDisp)) + ' <span class="muted">' + esc(m.fromSub) + '</span>' +
-            (m.fromOrganizer ? ' <span class="org-tag">主催</span>' : '') + '</div>' : '';
-        lastFrom = m.mine ? '' : (m.fromName + m.fromSub);
-        const d = new Date(m.at);
-        return sep + '<div class="msg ' + (m.mine ? 'me' : 'them') + (m.kind === 'broadcast' ? ' broadcast' : '') + '">' + who + tag +
-          '<div class="bubble">' + linkify(esc(m.body)) + '</div>' +
-          '<span class="msg-time">' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '</span></div>';
-      }).join('');
-    if (force || nearBottom) box.scrollTop = box.scrollHeight;
-  }
-  function startPoll() {
-    pollTimer = setInterval(function () {
-      if (document.getElementById('v-thread').hidden) { stopPoll(); return; }
-      if (document.hidden || state.sending) return;
-      api({ action: state.thread.type === 'group' ? 'getGroup' : 'getThread', args: [state.thread.id], session: getSession() })
-        .then(function (t) { if (!document.getElementById('v-thread').hidden) renderThread(t, false); })
-        .catch(function () {});
-    }, 6000);
-  }
-  function stopPoll() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-  }
-  function sendThreadMessage(ev) {
-    if (ev) ev.preventDefault();
-    const input = document.getElementById('thread-input');
-    const body = input.value.trim();
-    if (!body || state.sending) return;
-    const btn = document.getElementById('thread-send');
-    state.sending = true; btn.disabled = true;
-    const req = state.thread.type === 'group'
-      ? call('sendGroupMessage', state.thread.id, body)
-      : call('sendMessage', state.thread.id, body, state.thread.eventId);
-    req.then(function (t) {
-      input.value = '';
-      input.style.height = '';
-      state.thread.eventId = '';
-      renderThread(t, true);
-    }).catch(function (e) {
-      alert(errText(e));
-    }).finally(function () {
-      state.sending = false; btn.disabled = false;
-      input.focus();
-    });
-  }
-  document.getElementById('thread-form').addEventListener('submit', sendThreadMessage);
-  document.getElementById('thread-input').addEventListener('keydown', function (ev) {
-    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && !coarse) sendThreadMessage(ev);
-  });
-  document.getElementById('thread-input').addEventListener('input', function () {
-    this.style.height = 'auto';
-    this.style.height = Math.min(this.scrollHeight, 140) + 'px';
-  });
 
   function savedListMode() {
     try { return localStorage.getItem('gs_obog_view') === 'cal' ? 'cal' : 'list'; } catch (e) { return 'list'; }
