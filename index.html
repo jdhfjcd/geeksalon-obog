@@ -296,6 +296,40 @@
 
   .field-note { font-size: 12px; color: var(--sub); margin: 6px 2px 0; line-height: 1.6; }
 
+  /* 主催者向けの手順書 */
+  .form-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .form-head h2 { margin: 0; }
+  .q-btn { flex: none; width: 24px; height: 24px; padding: 0; font-size: 12px; font-weight: 800; line-height: 1; background: var(--accent-weak); color: var(--accent); position: relative; }
+  .q-btn::after { content: ""; position: absolute; inset: -10px; }
+  .q-btn:hover { background: var(--accent); color: #fff; }
+  .q-btn.line { width: 18px; height: 18px; font-size: 10px; background: #06c755; color: #fff; }
+  .label-row { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; }
+  .label-row label { margin: 0; }
+  .line-box .label-row { margin: 0 0 4px; }
+  .line-box .label-row b { margin: 0; }
+  .guide { width: calc(100% - 32px); max-width: 460px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 0; border: none;
+    border-radius: var(--radius); background: var(--card); color: var(--text); }
+  .guide[open] { display: flex; flex-direction: column; }
+  .guide::backdrop { background: rgba(0,0,0,.55); }
+  .guide-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 12px 0 20px; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .guide-x { width: 40px; height: 40px; padding: 0; background: none; font-size: 22px; line-height: 1; color: var(--sub); }
+  .guide-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px 20px 0; margin: 0; list-style: none; }
+  .guide-nav li { border-top: 4px solid var(--line); padding-top: 6px; font-size: 12px; font-weight: 700; color: var(--sub); }
+  .guide-nav li.done { border-color: var(--accent); }
+  .guide-nav li.on { border-color: var(--accent); color: var(--accent); }
+  .guide-body { overflow-y: auto; padding: 18px 20px 4px; font-size: 14px; }
+  .guide-body h2 { font-size: 20px; margin: 0 0 8px; }
+  .guide-body h2:focus { outline: none; }
+  .guide-body p { margin: 0 0 12px; }
+  .guide-body h4 { font-size: 14px; margin: 16px 0 6px; }
+  .guide-body ol, .guide-body ul { margin: 0 0 12px; padding-left: 1.5em; }
+  .guide-body li { margin: 5px 0; }
+  .guide-opt { display: inline-block; font-size: 11px; padding: 3px 8px; margin-left: 8px; border-radius: 6px; background: var(--soft); color: var(--sub); vertical-align: 3px; }
+  .guide-note { padding: 10px 14px; border-radius: 12px; background: var(--soft); font-size: 13px; }
+  .guide-foot { display: flex; gap: 8px; padding: 12px 20px 20px; }
+  .guide-foot button { flex: 1; margin: 0; }
+  .guide-foot [hidden] { display: none; }
+
   /* LINEグループ */
   .line-box { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: rgba(6,199,85,.1); }
   .line-box p { margin: 0; font-size: 13px; }
@@ -455,7 +489,7 @@
   <section class="view" id="v-create" hidden>
     <button class="btn-back" onclick="cancelCreate()">‹ 戻る</button>
     <div class="card form-card">
-      <h2 id="c-title">イベントを登録</h2>
+      <div class="form-head"><h2 id="c-title">イベントを登録</h2><button type="button" class="q-btn" onclick="openGuide(0)" aria-label="イベント登録の手順を見る" title="イベント登録の手順">？</button></div>
       <form id="create-form" class="form-grid">
         <div class="full"><label for="c-sports">イベント名</label><input id="c-sports" maxlength="50" required placeholder="例：おさんぽ部"></div>
         <div class="full"><label>イベントの色</label><div class="colors" id="c-color"></div></div>
@@ -476,7 +510,7 @@
         <div><label for="c-deadline">出欠の締切</label><input id="c-deadline" type="date"></div>
         <div class="full"><label for="c-item">持ち物</label><input id="c-item" maxlength="100" placeholder="例：運動靴・飲み物"></div>
         <div class="full"><label>対象のFY（どの年代向けかの目安・複数選択できます）</label><div class="chips" id="c-taisyo"></div></div>
-        <div class="full"><label for="c-line">LINEグループの招待リンク（任意）</label><input id="c-line" maxlength="1000" placeholder="https://line.me/…"><p class="field-note">LINEでイベント用のグループを作り、「招待」→「リンク」でコピーして貼り付けてください。「参加」「未定」の人だけに参加ボタンが表示されます。あとから追加もできます。</p></div>
+        <div class="full"><div class="label-row"><label for="c-line">LINEグループの招待リンク（任意）</label><button type="button" class="q-btn line" onclick="openGuide(1)" aria-label="LINEグループの作り方を見る" title="LINEグループの作り方">？</button></div><input id="c-line" maxlength="1000" placeholder="https://line.me/…"><p class="field-note">LINEでイベント用のグループを作り、「招待」→「リンク」でコピーして貼り付けてください。「参加」「未定」の人だけに参加ボタンが表示されます。あとから追加もできます。</p></div>
         <div class="full"><label for="c-detail">内容</label><textarea id="c-detail" rows="6" maxlength="2000" placeholder="イベントの内容、集合場所、主催の部活など"></textarea></div>
         <div class="full"><button class="btn-main" type="submit" id="c-submit">登録する</button></div>
       </form>
@@ -507,6 +541,55 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- 主催者向けの手順書 -->
+<dialog class="guide" id="guide" aria-label="イベント登録の手順">
+  <div class="guide-top"><span>イベント登録の手順</span><button type="button" class="guide-x" onclick="closeGuide()" aria-label="閉じる">×</button></div>
+  <ol class="guide-nav" id="guide-nav"><li>1. 情報の入力</li><li>2. LINE（任意）</li><li>3. 公開</li></ol>
+  <div class="guide-body" id="guide-body">
+    <section>
+      <h2 tabindex="-1">イベントの情報を入力する</h2>
+      <p>必ず入れるのは<b>イベント名</b>と<b>開催日</b>だけです。決まっていないところは空のままで、あとから直せます。</p>
+      <ul>
+        <li><b>場所・最寄り駅：</b>地図と電車の経路検索に使われます。</li>
+        <li><b>料金：</b>「全体の金額」は参加人数で自動で割ります。「1人あたりの金額」はそのまま表示します。</li>
+        <li><b>出欠の締切：</b>この日を過ぎると、参加者は出欠を変えられません。空なら開催日までです。</li>
+        <li><b>内容：</b>集合場所や当日の流れを書いておくと、参加しやすくなります。</li>
+      </ul>
+    </section>
+    <section hidden>
+      <h2 tabindex="-1">LINEグループを用意する<span class="guide-opt">任意</span></h2>
+      <p>招待リンクを貼ると、「参加」「未定」の人だけに参加ボタンが出ます。使わないときは次へ進んでください。</p>
+      <h4>グループを作る</h4>
+      <ol>
+        <li>LINEの［トーク］を開き、画面上部の［＋］→［グループを作成］</li>
+        <li>友だちを選んで［次へ］</li>
+        <li>グループ名を入れて［作成］</li>
+      </ol>
+      <h4>招待リンクをコピーする</h4>
+      <ol>
+        <li>グループのトークで、上部のメニュー →［設定］→［リンク・QRコード招待］をオン</li>
+        <li>メニューに戻り、［招待］→［招待リンク］→［リンクをコピー］</li>
+        <li>登録画面の「LINEグループの招待リンク」に貼り付ける</li>
+      </ol>
+      <p class="guide-note">リンクで招待するには、主催者も参加者も、最新版のLINEで年齢確認（18歳以上）が済んでいる必要があります。画面の名前は機種によって少し違います。</p>
+    </section>
+    <section hidden>
+      <h2 tabindex="-1">登録して公開する</h2>
+      <ol>
+        <li>入力した内容を確認して、画面の一番下の<b>「登録する」</b>を押す</li>
+        <li>すぐに公開され、「今後の開催予定」に表示される</li>
+        <li>イベント画面の<b>「このイベントのURL」</b>をコピーして、みんなに送る</li>
+      </ol>
+      <p>公開したあとも、イベント画面の<b>「内容を修正」</b>から直せます。LINEの招待リンクもあとから追加できます。</p>
+      <p class="guide-note">当日は、参加者の一覧で「来場」と「集金」にチェックを付けられます。</p>
+    </section>
+  </div>
+  <div class="guide-foot">
+    <button type="button" class="btn-sub" id="guide-prev" onclick="moveGuide(-1)">戻る</button>
+    <button type="button" class="btn-main" id="guide-next" onclick="moveGuide(1)">次へ</button>
+  </div>
+</dialog>
 
 <div class="crop-bg" id="crop" hidden>
   <div class="crop-box">
@@ -618,6 +701,7 @@
     saveCache(null);
     refreshSeq++;
     state.detail = null;
+    state.guideShown = false;
     show('v-loading');
     apiReady.then(function () { return window.OBOG.logout(); }).then(function () {
       toast('ログアウトしました');
@@ -1103,6 +1187,7 @@
     if (form) form.addEventListener('submit', searchRoute);
   }
 
+  const LINE_HELP = '<button type="button" class="q-btn line" onclick="openGuide(1)" aria-label="LINEグループの作り方を見る" title="LINEグループの作り方">？</button>';
   /** LINEグループへの案内。リンクは主催者と「参加」「未定」の人にしか届かない */
   function lineBox(d) {
     if (!d.canLine) return d.isPast || locked(d) ? '' : '<p class="muted">「参加」か「未定」にすると、イベントのLINEグループに入れます。</p>';
@@ -1110,7 +1195,7 @@
       return '<div class="line-box"><b>LINEグループ</b><p>集合場所の連絡や質問はLINEグループで行います。</p>' +
         '<a class="line-btn" href="' + esc(d.lineUrl) + '" target="_blank" rel="noopener">LINEグループに入る</a></div>';
     }
-    return '<div class="line-box"><b>LINEグループ</b><p>' + (d.canManage
+    return '<div class="line-box"><div class="label-row"><b>LINEグループ</b>' + (d.canManage ? LINE_HELP : '') + '</div><p>' + (d.canManage
       ? 'まだ設定されていません。LINEでグループを作り、「内容を修正」から招待リンクを貼り付けてください。'
       : '主催者がまだ準備中です。できあがると、ここに参加ボタンが表示されます。') + '</p></div>';
   }
@@ -1193,6 +1278,7 @@
       set('c-deadline', ev.deadlineIso); set('c-item', ev.item); set('c-detail', ev.detail); set('c-line', ev.lineUrl);
     }
     show('v-create');
+    if (!ev) autoGuide();
   }
   /** 料金の入れ方：total＝全体の金額（人数で割る）、person＝1人あたりの金額（固定） */
   function setPriceType(t) {
@@ -1207,6 +1293,42 @@
     document.getElementById('c-price-note').textContent = person
       ? '1人が払う金額を入れてください。参加人数が変わっても、この金額のまま表示されます。'
       : '全員分の合計を入れてください。参加人数で割った金額が自動で表示されます（イベント後は、実際に来た人数で計算し直します）。';
+  }
+  /* ---------- 主催者向けの手順書 ---------- */
+  let guideStep = 0;
+  /** step：0＝情報の入力、1＝LINEグループ、2＝公開 */
+  function openGuide(step) {
+    const g = document.getElementById('guide');
+    if (!g.showModal || g.open) return;
+    // LINEのところだけ見た人には、最初の案内をまだ出したことにしない
+    if (!step) state.guideShown = true;
+    g.showModal();
+    showGuideStep(step || 0);
+  }
+  function closeGuide() { document.getElementById('guide').close(); }
+  function moveGuide(diff) {
+    if (guideStep + diff > 2) { closeGuide(); return; }
+    showGuideStep(guideStep + diff);
+  }
+  function showGuideStep(n) {
+    guideStep = n;
+    const steps = document.querySelectorAll('#guide-body section');
+    steps.forEach(function (s, i) { s.hidden = i !== n; });
+    document.querySelectorAll('#guide-nav li').forEach(function (li, i) {
+      li.className = i === n ? 'on' : i < n ? 'done' : '';
+      if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    document.getElementById('guide-prev').hidden = n === 0;
+    document.getElementById('guide-next').textContent = n < 2 ? '次へ' : document.body.dataset.view === 'v-create' && !state.editingId ? '入力をはじめる' : '閉じる';
+    document.getElementById('guide-body').scrollTop = 0;
+    steps[n].querySelector('h2').focus({ preventScroll: true });
+  }
+  /** 初めて登録する人と、2ヶ月以上ぶりの人に自動で出す（サイトを開いている間に1回だけ） */
+  function autoGuide() {
+    if (state.guideShown) return;
+    call('needsGuide').then(function (need) {
+      if (need && !state.guideShown && !state.editingId && document.body.dataset.view === 'v-create') openGuide();
+    }).catch(function () {});
   }
   function cancelCreate() {
     if (state.editingId) openDetail(state.editingId); else backToList();

@@ -1,7 +1,7 @@
 // アプリとして使うためのサービスワーカー。
 // 画面は毎回ネットから最新を取りに行き、圏外のときだけ前回の画面を出す。
 // データ（API への通信）は一切キャッシュしない。
-const CACHE = 'obog-v5';
+const CACHE = 'obog-v6';
 const SHELL = ['./', './index.html', './firebase-config.js', './fb.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

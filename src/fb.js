@@ -244,6 +244,15 @@ async function createEvent(form) {
   await b.commit();
   return ref.id;
 }
+/** 手順書を出すか：初めての登録か、最後の登録から2ヶ月以上たっているとき */
+async function needsGuide() {
+  await needMember();
+  const snap = await getDocs(query(collection(db, 'events'), where('organizerId', '==', me.id)));
+  const last = Math.max(0, ...snap.docs.map((d) => d.data().createdAt.toMillis()));
+  const border = new Date();
+  border.setMonth(border.getMonth() - 2);
+  return last <= border.getTime();
+}
 async function updateEvent(id, form) {
   await needMember();
   const e = readEvent(form), url = lineLink(form.line), ref = eventRef(id);
@@ -271,7 +280,7 @@ async function setFlag(id, userId, field, value) {
 }
 
 /* ---------- 画面から呼ぶ入口 ---------- */
-const actions = { getInitialData, getEventDetail, registerUser: saveProfile, updateProfile: saveProfile, createEvent, updateEvent, setAttendance, setFlag };
+const actions = { getInitialData, getEventDetail, registerUser: saveProfile, updateProfile: saveProfile, createEvent, updateEvent, setAttendance, setFlag, needsGuide };
 const MESSAGES = {
   'permission-denied': '操作できませんでした。締切を過ぎたか、権限がない可能性があります',
   'resource-exhausted': '今日使える無料枠の上限に達しました。日本時間の夕方以降にもう一度お試しください',
